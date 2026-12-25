@@ -30,22 +30,7 @@ DuckDB は書き込みプロセスがある間、別プロセスから同じフ�
 
 ## MCP サーバ
 
-公開先は `https://test.ikuty.com/health/mcp`。MCP の公式 Python SDK（2.x、Python 3.11 以上）で streamable HTTP の
-サーバを作り、uvicorn で動かす。Bearer 認証は ASGI ミドルウェアで行う。REST API は持たないので FastAPI は使わない。
-
-### ツール（案）
-
-| ツール | 内容 |
-|---|---|
-| `get_daily_summary` | 日ごとの活動、心拍、睡眠時間などのまとめ |
-| `get_timeseries` | 指定した指標の推移（時間・日・週・月） |
-| `get_sleep` | 睡眠の記録とステージ |
-| `get_exercises` | 運動の記録 |
-| `get_body` | 体重・体脂肪率の推移 |
-| `get_nutrition` | 食事の記録と栄養素 |
-| `get_data_status` | データ型ごとの最新データ日時と、最後の同期の成否 |
-
-任意の SQL を実行するツールは作らない。応答が大きくなりすぎないように、期間と件数に上限を設ける。
+[mcp.md](mcp.md) を参照。
 
 ## 認証とアクセス制御
 

@@ -20,7 +20,7 @@
 
 ## 手元での実行
 
-Python 3.11 以上が必要です。追加のライブラリは使いません。認証情報は `data/` のファイルを読みます（[setup.md](setup.md)）。
+Python 3.11 以上が必要です。収集は追加のライブラリを使いません。認証情報は `data/` のファイルを読みます（[setup.md](setup.md)）。
 
 ```bash
 cd tools/google-health-mcp
@@ -36,7 +36,7 @@ python3.12 -m google_health_mcp.collector --full-refresh --months 2026-12 2026-1
 python3.12 -m google_health_mcp.collector --full-refresh --types sleep weight --months 2026-12
 
 # テスト
-python3.12 -m unittest discover -s tests
+.venv/bin/python -m unittest discover -s tests   # MCP と共通。.venv の作り方は mcp.md
 ```
 
 全期間の full-refresh は時間がかかります。Mac で実行する場合は、`caffeinate -i` を付けてスリープを防ぎます。
