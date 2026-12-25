@@ -1,0 +1,52 @@
+# ikuty.com 用。nginx(ikuty-theme/infra)のネットワークに mcp だけを参加させ、ホストにポートは公開しない。
+name: google-health-mcp
+
+x-common: &common
+  image: google-health-mcp:current # deploy/deploy.sh が、デプロイする版にこのタグを付ける
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp:size=16m
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options: {max-size: "5m", max-file: "3"}
+
+services:
+  collector:
+    <<: *common
+    entrypoint: ["python", "-m", "google_health_mcp.collector"]
+    command: [] # 引数なしは常駐。full-refresh は `docker compose run --rm collector --full-refresh`
+    environment:
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?.env に設定すること}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?.env に設定すること}
+      GOOGLE_REFRESH_TOKEN: ${GOOGLE_REFRESH_TOKEN:?.env に設定すること}
+    volumes:
+      - data:/data
+    mem_limit: 256m
+    cpus: 0.5
+
+  mcp:
+    <<: *common
+    container_name: google-health-mcp # nginx の転送先
+    environment:
+      MCP_TOKEN: ${MCP_TOKEN:?.env に設定すること}
+      MCP_HOST: 0.0.0.0
+      MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-test.ikuty.com}
+      GOALS_PATH: /config/goals.json
+    volumes:
+      - data:/data
+      - ./config:/config:ro
+    networks:
+      - nginx
+    mem_limit: 256m
+    cpus: 0.5
+
+volumes:
+  data:
+
+networks:
+  nginx:
+    external: true
+    name: ${NGINX_NETWORK:-wordpress-infra_wordpress-network}

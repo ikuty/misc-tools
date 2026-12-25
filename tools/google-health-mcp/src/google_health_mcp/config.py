@@ -13,6 +13,7 @@ class Config:
     db_path: Path
     tz: ZoneInfo | timezone
     interval_minutes: int
+    goals_path: Path
 
     @staticmethod
     def load() -> "Config":
@@ -22,6 +23,7 @@ class Config:
             db_path=Path(os.environ.get("DB_PATH", data_dir / "health.db")),
             tz=ZoneInfo(os.environ.get("TZ_NAME", "Asia/Tokyo")),
             interval_minutes=int(os.environ.get("SYNC_INTERVAL_MINUTES", "60")),
+            goals_path=Path(os.environ.get("GOALS_PATH", data_dir / "goals.json")),
         )
 
 

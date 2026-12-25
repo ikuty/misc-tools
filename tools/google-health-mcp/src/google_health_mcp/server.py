@@ -45,7 +45,7 @@ def build_server(config: Config) -> MCPServer:
         """目標と実績の判定(消費・摂取カロリー、PFC、7日平均の収支、体重)。
         day を省略すると今日で、途中経過と残りの量を返す。確定した判定は昨日以前を指定する。"""
         return run(lambda con: goals.get_goal_status(
-            con, tz, goals.load(config.data_dir / "goals.json"), day or today(), today()))
+            con, tz, goals.load(config.goals_path), day or today(), today()))
 
     @server.tool(description=DAILY_DESCRIPTION)
     def get_daily(metrics: list[str], start: date, end: date | None = None, granularity: str = "day") -> str:

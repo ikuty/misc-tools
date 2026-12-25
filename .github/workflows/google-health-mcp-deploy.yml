@@ -1,0 +1,56 @@
+name: google-health-mcp Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/google-health-mcp/**'
+      - '.github/workflows/google-health-mcp-*.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency: google-health-mcp-deploy
+
+jobs:
+  test:
+    uses: ./.github/workflows/google-health-mcp-ci.yml
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: tools/google-health-mcp
+          push: true
+          tags: ghcr.io/ikuty/google-health-mcp:${{ github.sha }}
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.GOOGLE_HEALTH_DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # ikuty.com の SSH ホスト鍵を固定する(ikuty-theme のワークフローと同じ値)
+          echo 'ikuty.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEs/JiR2aIxSkQuOeePdnJJjLatPVyaRwaqEwlM8I7G6' > ~/.ssh/known_hosts
+
+      - name: Deploy via SSH forced command
+        run: ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes ubuntu@ikuty.com "$GITHUB_SHA"

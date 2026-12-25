@@ -41,7 +41,7 @@ python3.12 -m google_health_mcp.collector --full-refresh --types sleep weight --
 
 全期間の full-refresh は時間がかかります。Mac で実行する場合は、`caffeinate -i` を付けてスリープを防ぎます。
 
-Docker で動かすための `Dockerfile` と `compose.yaml` は未作成です。
+ikuty.com で動かす方法は [deploy.md](deploy.md) を参照してください。
 
 ## 設定
 
