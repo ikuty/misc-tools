@@ -1,0 +1,27 @@
+# secrets (this repository is public)
+.env
+.env.*
+!.env.example
+client_secret*.json
+token*.json
+*.pem
+*.key
+
+# data
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.duckdb
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# misc
+.DS_Store
+.tmp/
