@@ -1,6 +1,6 @@
 # MCP サーバの設計
 
-状態: 実装済み（手元で動作を確認）。公開の手順は [deploy.md](deploy.md)
+状態: ikuty.com で公開中。デプロイと運用は [deploy.md](deploy.md)
 
 ## 目的
 

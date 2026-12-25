@@ -16,8 +16,10 @@ ikuty.com への反映を順に行います。
    restrict,command="~/misc-tools/tools/google-health-mcp/deploy/deploy.sh" ssh-ed25519 AAAA... google-health-deploy
    ```
 
-4. **ghcr.io のパッケージを public にする:** VPS はログインせずに pull する。イメージに秘密情報と健康データは含まれない
-5. **nginx:** `ikuty-theme` の `infra/nginx/sites-enabled/test-mcp.conf` に `location = /health/mcp` を追加し、
+4. **ghcr.io から pull できることを確認する:** VPS はログインせずに pull する。失敗する場合はパッケージを public にする。
+   イメージに秘密情報と健康データは含まれない
+5. **初回のデプロイ:** 1の clone が `deploy/deploy.sh` の追加より前の場合は、VPS で一度 `git pull` してから実行する
+6. **nginx:** `ikuty-theme` の `infra/nginx/sites-enabled/test-mcp.conf` に `location = /health/mcp` を追加し、
    VPS で `nginx -t` を確認してから `nginx -s reload` する
 
 ## 操作（VPS の `~/misc-tools/tools/google-health-mcp` で実行）

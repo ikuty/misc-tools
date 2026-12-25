@@ -55,7 +55,7 @@ DuckDB は書き込みプロセスがある間、別プロセスから同じフ�
 
 ## デプロイ
 
-GitHub Actions でイメージをビルドして ghcr.io に push し、SSH で ikuty.com に反映する予定です。
+GitHub Actions でイメージをビルドして ghcr.io に push し、SSH で ikuty.com に反映します。
 
 - ワークフロー: `.github/workflows/google-health-mcp-ci.yml` / `google-health-mcp-deploy.yml`
 - SSH は、デプロイ用コマンドだけを実行できる専用の鍵（forced command）を使う
