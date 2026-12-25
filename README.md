@@ -6,7 +6,7 @@
 
 | ツール | 内容 | 状態 |
 |---|---|---|
-| [google-health-mcp](tools/google-health-mcp/) | Google Health のデータを定期収集し、MCP で公開する | 収集と MCP を実装済み。未デプロイ |
+| [google-health-mcp](tools/google-health-mcp/) | Google Health のデータを定期収集し、MCP で公開する | ikuty.com で稼働中 |
 
 ## ディレクトリ構成
 
