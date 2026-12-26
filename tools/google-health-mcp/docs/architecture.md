@@ -18,7 +18,7 @@ claude.ai / Claude モバイル
 | サービス | 役割 |
 |---|---|
 | `collector` | Google Health API からデータを取得して SQLite に upsert する |
-| `mcp` | streamable HTTP の MCP サーバ。DB は読み取り専用で開く |
+| `mcp` | streamable HTTP の MCP サーバ。参照は読み取り専用で、`sync_now` の依頼だけを DB に書く |
 
 2つのサービスは同じイメージを使い、起動コマンドで切り替えます。言語は Python です。
 

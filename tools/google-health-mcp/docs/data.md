@@ -33,6 +33,7 @@
 | `daily` | `metric`, `date` | 日ごとの値。日付は現地時間 |
 | `records` | `type`, `id` | 1件ごとの記録。`start_utc`・`end_utc`・`local_date` と、API の内容をそのまま入れた `data`（JSON） |
 | `sync_state` | `type` | データ型ごとの最後の成功時刻と、直近のエラー |
+| `sync_request` | `id` | `sync_now` の依頼と、完了の時刻・成否 |
 
 `records.local_date` は**開始時刻**の現地日付です。日をまたぐ睡眠は、寝た日になります。
 
