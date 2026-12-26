@@ -67,6 +67,15 @@ class ChartTest(unittest.TestCase):
         dashed = [e for e in root.findall(f"{SVG}line") if e.get("stroke-dasharray")]
         self.assertEqual(len(dashed), 2)  # 目標の線と凡例
 
+    def test_svg_suits_light_and_dark_themes(self):
+        root = ET.fromstring(chart.render(self.series(), 350))
+        self.assertIsNone(root.get("width"))  # 大きさは viewBox だけで決める
+        self.assertIsNone(root.get("height"))
+        self.assertTrue(root.get("viewBox"))
+        self.assertNotIn("#fff", [e.get("fill") for e in root.iter(f"{SVG}rect")])  # 背景を塗らない
+        for e in root.iter(f"{SVG}text"):  # テーマが色を付けるか、自分で色を持つ
+            self.assertTrue(e.get("class") in ("t", "ts", "th") or e.get("fill"), e.text)
+
     def test_empty_period_still_renders(self):
         rows = chart.series(self.con, TZ, date(2025, 1, 1), date(2025, 1, 2), date(2026, 1, 3))
         ET.fromstring(chart.render(rows, None))
