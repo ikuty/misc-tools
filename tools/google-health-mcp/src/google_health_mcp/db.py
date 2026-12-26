@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS records (
 CREATE INDEX IF NOT EXISTS records_by_date ON records (type, local_date);
 CREATE TABLE IF NOT EXISTS sync_state (
   type TEXT PRIMARY KEY, last_success_utc TEXT, last_error TEXT, last_error_utc TEXT);
+CREATE TABLE IF NOT EXISTS sync_request (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, requested_utc TEXT NOT NULL,
+  finished_utc TEXT, ok INTEGER);
 """
 
 

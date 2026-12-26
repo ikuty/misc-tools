@@ -4,7 +4,7 @@ import logging
 import time
 from datetime import date, datetime, timedelta
 
-from . import db, sources
+from . import db, sources, sync_request
 from .api import AuthError, Client
 from .config import Config, load_credentials
 
@@ -12,6 +12,7 @@ log = logging.getLogger("collector")
 
 FIRST_MONTH = date(2015, 1, 1)  # full-refresh で遡る最も古い月
 RECENT_DAYS = 3
+REQUEST_POLL_SECONDS = 3
 LONG_WINDOW = {"weight": 30, "body-fat": 30, "nutrition-log": 30}  # 遅れて届きやすく件数が少ない
 
 
@@ -57,6 +58,21 @@ def run_sync(client, con, tz, types) -> bool:
         log.error("%s", e)
         return False
     return ok
+
+
+def serve_requests(client, con, tz):
+    """MCP からの依頼があれば、対象の型を同期する。"""
+    ids = sync_request.pending(con)
+    if ids:
+        sync_request.finish(con, ids, run_sync(client, con, tz, sync_request.TYPES))
+
+
+def wait_for_next_sync(client, con, tz, seconds):
+    """次の定期同期まで、依頼に応えながら待つ。"""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        serve_requests(client, con, tz)
+        time.sleep(REQUEST_POLL_SECONDS)
 
 
 def parse_month(text) -> date:
@@ -120,7 +136,7 @@ def main():
         raise SystemExit(0 if run_sync(client, con, config.tz, args.types) else 1)
     while True:
         run_sync(client, con, config.tz, args.types)
-        time.sleep(config.interval_minutes * 60)
+        wait_for_next_sync(client, con, config.tz, config.interval_minutes * 60)
 
 
 if __name__ == "__main__":

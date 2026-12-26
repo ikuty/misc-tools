@@ -11,7 +11,7 @@
 ## 基本方針
 
 - 公開先は `https://test.ikuty.com/health/mcp`。MCP の公式 Python SDK（2.x）で streamable HTTP のサーバを作り、uvicorn で動かす
-- DB は読み取り専用で開く。任意の SQL を実行するツールは作らない
+- 参照は読み取り専用の接続で行う。書き込むのは `sync_now` の依頼だけ。任意の SQL を実行するツールは作らない
 - 目標の判定はサーバで行う（呼び出すたびに基準がぶれないようにする）
 
 ## ツール
@@ -24,6 +24,16 @@
 | `get_exercises` | 期間、種目 | 運動1回ごとの時間、距離、消費カロリー、平均心拍 |
 | `get_hourly` | 日付（数日まで）、指標 | 1時間ごとの値（現地時間） |
 | `get_data_status` | なし | 指標ごとの期間、最後の同期の成否 |
+| `sync_now` | なし | 食事・体重・体脂肪率・消費カロリーを今すぐ取り込み、今日の値を返す |
+
+## 取り込みの依頼(sync_now)
+
+`mcp` は Google の認証情報を持たない。依頼を DB の `sync_request` に書き、`collector` が数秒ごとに確認して取得する。
+
+- 対象は栄養、体重、体脂肪、総消費カロリー。完了を45秒まで待ち、終わらなければ「未完了」を返す
+- 直前の1分以内に同期していれば取り直さない。実行中の依頼があれば、その完了を待つ
+- 定期同期の実行中は、終わってから処理する
+- 早められるのは Google のサーバから DB までの区間だけ。iPhone からの反映には、Google Health アプリを開く必要がある場合がある
 
 ## 共通の決まり
 
@@ -75,7 +85,7 @@ python3.12 -m venv .venv && .venv/bin/pip install -e .
 claude mcp add google-health --scope user -e DATA_DIR="$PWD/data" -- "$PWD/.venv/bin/python" -m google_health_mcp.server
 ```
 
-MCP はデータを取得しない。最新の値を見るには、先に collector を実行する（[collector.md](collector.md)）。
+MCP はデータを取得しない。`sync_now` も collector が常駐していないと完了しない。手元で最新の値を見るには、先に collector を実行する（[collector.md](collector.md)）。
 
 HTTP で動かす場合は `--transport streamable-http` を付ける。
 

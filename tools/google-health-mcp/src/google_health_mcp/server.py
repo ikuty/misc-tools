@@ -3,20 +3,28 @@ import argparse
 import hmac
 import json
 import os
+import sqlite3
 import sys
+import time
 from datetime import date, datetime, timedelta
 
+import anyio
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 
-from . import goals, queries
+from . import goals, queries, sync_request
 from .config import Config
+from .sources import parse_time
 
 INSTRUCTIONS = """利用者本人の健康データ(減量、消費カロリー、食事の PFC の管理が目的)。
 目標の達成状況は get_goal_status で確認する。判定はサーバが行うので、結果をそのまま使う。
 「判定不能」は未達ではない。記録や測定を促すこと。記録のない日を 0 とみなさないこと。
-データが古い可能性があるときは get_data_status で最後の同期を確認する。"""
+データが古い可能性があるときは get_data_status で最後の同期を確認する。
+食事や体重を記録した直後の値が必要なときは sync_now を呼んでから確認する。"""
+
+SYNC_WAIT_SECONDS = 45
+SYNC_METRICS = ["intake_kcal", "protein_g", "fat_g", "carb_g", "burn_kcal", "weight_kg", "body_fat_pct"]
 
 DAILY_DESCRIPTION = (
     "日ごと・週ごと・月ごとの指標の表。複数の指標を日付で揃えて返すので、比較や関係の分析に使う。"
@@ -75,6 +83,47 @@ def build_server(config: Config) -> MCPServer:
     def get_data_status() -> str:
         """指標ごとのデータの期間と、最後の同期の時刻・エラー。"""
         return run(lambda con: queries.get_data_status(con, tz))
+
+    @server.tool()
+    async def sync_now() -> str:
+        """食事・体重・体脂肪率・消費カロリーを今すぐ取り込み、今日の値を返す。食事や体重を記録した直後に使う。
+        取れるのは Google のサーバに届いた分だけなので、記録が反映されないときは、
+        利用者に iPhone の Google Health アプリを開いてもらってから、1分後にもう一度呼ぶ。"""
+        try:
+            writer = sync_request.connect(config.db_path)
+            try:
+                request_id = sync_request.submit(writer)
+                deadline = time.monotonic() + SYNC_WAIT_SECONDS
+                while request_id and not sync_request.is_finished(writer, request_id):
+                    if time.monotonic() >= deadline:
+                        break
+                    await anyio.sleep(1)
+                done = not request_id or sync_request.is_finished(writer, request_id)
+            finally:
+                writer.close()
+        except sqlite3.OperationalError as e:
+            raise ToolError(f"同期を依頼できません: {e}") from e
+
+        def result(con):
+            day = today()
+            marks = ",".join("?" * len(sync_request.TYPES))
+            rows = con.execute(f"SELECT type, last_success_utc, last_error FROM sync_state "
+                               f"WHERE type IN ({marks})", sync_request.TYPES).fetchall()
+            values = queries.daily_values(con, SYNC_METRICS, day, day, tz)
+            successes = [r[1] for r in rows if r[1]]
+            status = "未完了" if not done else "失敗あり" if any(r[2] for r in rows) else "完了"
+            if done and not request_id and status == "完了":
+                status = "直前に同期済み"
+            return {
+                "status": status,
+                "synced_at": parse_time(min(successes)).astimezone(tz).strftime("%Y-%m-%d %H:%M") if successes else None,
+                "errors": {r[0]: r[2] for r in rows if r[2]},
+                "date": day.isoformat(),
+                "today": {m: None if (v := values[m].get(day.isoformat())) is None else round(v, 1)
+                          for m in SYNC_METRICS},
+            }
+
+        return run(result)
 
     return server
 
