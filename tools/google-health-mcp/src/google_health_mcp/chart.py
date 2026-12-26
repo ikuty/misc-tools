@@ -1,6 +1,8 @@
 """摂取・消費カロリーと収支の推移を SVG にする。追加のライブラリは使わない。
 
 左軸は上が消費(推定の基礎代謝 + その他)、下が摂取。右軸は収支(消費 − 摂取)で、0 の高さを左軸と揃える。
+背景は透明で、ライトモードとダークモードのどちらの上にも置ける。大きさは viewBox だけで決め、表示側の幅に合わせる。
+文字には表示側のテーマが色を付けるクラス(t / ts / th)を付け、クラスの効かない環境ではどちらの背景でも読める灰色にする。
 """
 import math
 from datetime import date, timedelta
@@ -11,7 +13,8 @@ HEIGHT = 456
 LEFT, TOP, BOTTOM = 56, 68, 428
 RIGHT_MARGIN = 68  # 右軸の目盛りの分
 BARS_WIDTH, MIN_BAR, GAP = 266, 6, 2  # 棒の幅の合計(短い期間)、棒の最小の幅、棒の間隔
-INTAKE, BASAL, OTHER, TOTAL, BALANCE, TARGET = "#f28e2b", "#4e79a7", "#a0cbe8", "#76b7b2", "#b22222", "#2e7d32"
+INTAKE, BASAL, OTHER, TOTAL, BALANCE, TARGET = "#f28e2b", "#4e79a7", "#a0cbe8", "#76b7b2", "#e15759", "#59a14f"
+NEUTRAL = "#808080"  # 白と暗い背景のどちらにも同じくらい見える灰色。文字の予備の色と軸に使う
 MAX_DAYS = 92
 LOOKBACK_DAYS = 400  # 基礎代謝の推定に使う体重と体脂肪率を遡る日数
 
@@ -103,8 +106,10 @@ def wave(x, y, width) -> str:
     return f'<path d="{path}" fill="none" stroke="#444" stroke-width="0.75"/>'
 
 
-def text(x, y, body, anchor="middle", extra="") -> str:
-    return f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}"{extra}>{body}</text>'
+def text(x, y, body, anchor="middle", extra="", cls="ts") -> str:
+    """cls は表示側のテーマが色と大きさを付けるクラス。色を指定する文字では None にする。"""
+    css = f' class="{cls}"' if cls else ""
+    return f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}"{css}{extra}>{body}</text>'
 
 
 def rect(x, y, width, height, color, opacity=1.0, extra="") -> str:
@@ -126,25 +131,24 @@ def render(rows: list[dict], target: float | None) -> str:
     total_width = math.ceil(right) + RIGHT_MARGIN
     center = lambda i: LEFT + slot * (i + 0.5)
 
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {total_width} {HEIGHT}" width="{total_width}" '
-           f'height="{HEIGHT}" font-family="sans-serif" font-size="12" fill="#333">',
-           rect(0, 0, total_width, HEIGHT, "#fff")]
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {total_width} {HEIGHT}" '
+           f'font-family="sans-serif" font-size="12" fill="{NEUTRAL}">']
 
     # 見出し(グラフのアイコンと期間)は中央に置く。textLength で文字の幅を固定し、環境でずれないようにする
     period_width = 165
     x = (total_width - period_width - 18) / 2
     out += [rect(x, 16, 3, 6, OTHER), rect(x + 4.5, 10, 3, 12, INTAKE), rect(x + 9, 13, 3, 9, BASAL),
             text(x + 18, 21, f"{rows[0]['date']} 〜 {rows[-1]['date']}", "start",
-                 f' font-size="14" font-weight="bold" textLength="{period_width}"')]
+                 f' font-size="14" font-weight="bold" textLength="{period_width}"', "th")]
 
     for k in range(-n_down, n_up + 1):
         y = zero - k * unit
         out.append(f'<line x1="{LEFT}" y1="{y:.1f}" x2="{right:.1f}" y2="{y:.1f}" '
-                   f'stroke="{"#555" if k == 0 else "#e5e5e5"}"/>')
+                   f'stroke="{NEUTRAL}"{"" if k == 0 else ' stroke-opacity="0.3"'}/>')
         out.append(text(LEFT - 8, y + 4, f"{abs(k) * left_step:,}", "end"))
-        out.append(text(right + 8, y + 4, f"{k * right_step:+,}" if k else "0", "start", f' fill="{BALANCE}"'))
+        out.append(text(right + 8, y + 4, f"{k * right_step:+,}" if k else "0", "start", f' fill="{BALANCE}"', None))
     out += [text(LEFT - 8, TOP - 12, "kcal", "end"),
-            text(right + 8, TOP - 12, "kcal", "start", f' fill="{BALANCE}"')]
+            text(right + 8, TOP - 12, "kcal", "start", f' fill="{BALANCE}"', None)]
 
     every = math.ceil(18 / slot)  # 日の数字が重ならない間隔
     border = ' stroke="#444" stroke-width="0.75"'
