@@ -13,7 +13,7 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 
-from . import goals, queries, sync_request
+from . import chart, goals, queries, sync_request
 from .config import Config
 from .sources import parse_time
 
@@ -82,6 +82,28 @@ def build_server(config: Config) -> MCPServer:
     def get_hourly(metrics: list[str], day: date, days: int = 1) -> str:
         """1時間ごとの値(現地時間)。day から最大3日分。指標は steps, burn_kcal, heart_rate_avg など。"""
         return run(lambda con: queries.get_hourly(con, tz, metrics, day, days))
+
+    @server.tool()
+    def get_calorie_chart(start: date | None = None, end: date | None = None) -> str:
+        """日ごとの基礎代謝(推定)とその他の消費(上向き)、摂取カロリー(下向き)、収支、目標収支のグラフを SVG で返す。
+        返った SVG は書き換えたり省略したりせず、そのまま表示する。
+        薄い棒は、途中の今日か食事の記録が揃わない日(収支は出さない)。基礎代謝は体重と体脂肪率からの推定。
+        摂取の波線の区切りは記録1件ごと。朝食などの区分は分からないので、順番から推測しない。
+        end を省略すると今日まで、start を省略すると end までの14日間。期間は92日まで。"""
+        last = end or today()
+        first = start or last - timedelta(days=13)
+        con = queries.connect(config.db_path)
+        try:
+            target = None
+            if config.goals_path.exists():
+                daily = goals.load(config.goals_path).get("daily", {})
+                if "burn_kcal" in daily and "intake_kcal" in daily:
+                    target = daily["burn_kcal"]["min"] - daily["intake_kcal"]["max"]
+            return chart.render(chart.series(con, tz, first, last, today()), target)
+        except ValueError as e:
+            raise ToolError(str(e)) from e
+        finally:
+            con.close()
 
     @server.tool()
     def get_data_status() -> str:
